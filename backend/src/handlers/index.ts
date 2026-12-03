@@ -42,7 +42,8 @@ async function dataBackfill(payload: Record<string, unknown>): Promise<void> {
 }
 
 async function generic(payload: Record<string, unknown>): Promise<void> {
-  await sleep(200)
+  const sleepMs = Number(payload.sleepMs ?? 200)
+  await sleep(sleepMs)
   console.log('[generic] Job completed', payload)
 }
 

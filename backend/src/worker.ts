@@ -8,6 +8,7 @@ const WORKER_ID = process.env.WORKER_ID ?? 'worker-01'
 const WORKER_NAME = process.env.WORKER_NAME ?? 'scheduler-primary-us-east'
 const WORKER_REGION = process.env.WORKER_REGION ?? 'us-east-1'
 const WORKER_CAPACITY = Number(process.env.WORKER_CAPACITY ?? 200)
+const WORKER_CONCURRENCY = Number(process.env.WORKER_CONCURRENCY ?? 10)
 
 async function registerWorker(): Promise<void> {
   const existing = await store.getWorker(WORKER_ID)
@@ -83,11 +84,12 @@ async function main() {
   await store.initJobCounter()
   await registerWorker()
   console.log(`Chronos worker ${WORKER_ID} (${WORKER_NAME}) starting...`)
+  console.log(`  Concurrency: ${WORKER_CONCURRENCY}`)
 
   const worker = new Worker<QueueJobData>(
     QUEUE_NAME,
     async (bullJob) => processJob(bullJob.data),
-    { connection: createQueueConnection, concurrency: 10 },
+    { connection: createQueueConnection, concurrency: WORKER_CONCURRENCY },
   )
 
   worker.on('failed', (job, err) => {

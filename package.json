@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "dev:backend": "npm run dev --prefix backend",
-    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:worker\" \"npm run dev\"",
+    "check:infra": "node scripts/check-infra.mjs",
+    "infra:up": "docker compose up -d postgres redis",
+    "dev:all": "node scripts/check-infra.mjs && concurrently \"npm run dev:backend\" \"npm run dev:worker\" \"npm run dev\"",
     "dev:worker": "npm run worker:dev --prefix backend",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
