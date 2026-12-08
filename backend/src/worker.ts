@@ -92,6 +92,10 @@ async function main() {
     { connection: createQueueConnection, concurrency: WORKER_CONCURRENCY },
   )
 
+  worker.on('error', (err) => {
+    console.error('Worker Redis error:', err.message)
+  })
+
   worker.on('failed', (job, err) => {
     console.error(`Job ${job?.data.jobId} failed:`, err.message)
   })

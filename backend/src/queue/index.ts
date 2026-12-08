@@ -10,25 +10,46 @@ export interface QueueJobData {
   payload: Record<string, unknown>
 }
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 function parseRedisUrl(url: string) {
   const parsed = new URL(url)
   const useTls = parsed.protocol === 'rediss:'
   return {
     host: parsed.hostname,
     port: Number(parsed.port || 6379),
-    username: parsed.username ? decodeURIComponent(parsed.username) : undefined,
-    password: parsed.password ? decodeURIComponent(parsed.password) : undefined,
+    username: parsed.username ? safeDecode(parsed.username) : undefined,
+    password: parsed.password ? safeDecode(parsed.password) : undefined,
     maxRetriesPerRequest: null as null,
+    connectTimeout: 10_000,
     ...(useTls ? { tls: {} } : {}),
   }
 }
 
-export const redisConnection = parseRedisUrl(
-  process.env.REDIS_URL ?? 'redis://localhost:6379',
-)
+function redisConfig() {
+  const url = process.env.REDIS_URL ?? 'redis://localhost:6379'
+  try {
+    return parseRedisUrl(url)
+  } catch (err) {
+    console.error('Invalid REDIS_URL. Use the Upstash rediss:// URL.', err)
+    return parseRedisUrl('redis://127.0.0.1:6379')
+  }
+}
+
+export const redisConnection = redisConfig()
 
 export const jobQueue = new Queue<QueueJobData>(QUEUE_NAME, {
   connection: redisConnection,
+})
+
+jobQueue.on('error', (err) => {
+  console.error('Redis queue error:', err.message)
 })
 
 const PRIORITY_MAP = {
@@ -56,7 +77,21 @@ export async function enqueueJob(
   priority: keyof typeof PRIORITY_MAP,
   maxRetries: number,
 ): Promise<void> {
-  await jobQueue.add(JOB_NAME, data, getQueueJobOptions(priority, maxRetries))
+  let timer: NodeJS.Timeout | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('Timed out connecting to Redis. Check REDIS_URL.')),
+      12_000,
+    )
+  })
+  try {
+    await Promise.race([
+      jobQueue.add(JOB_NAME, data, getQueueJobOptions(priority, maxRetries)),
+      timeout,
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 }
 
 export { Worker, redisConnection as createQueueConnection }
