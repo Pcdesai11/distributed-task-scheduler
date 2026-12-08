@@ -10,11 +10,12 @@ export function createApp() {
 
   app.use(cors())
   app.use(express.json())
-  app.use('/api', requireApiKey)
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'chronos-scheduler' })
   })
+
+  app.use('/api', requireApiKey)
 
   app.use('/api/jobs', jobsRouter)
   app.use('/api/metrics', metricsRouter)
