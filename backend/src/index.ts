@@ -32,7 +32,7 @@ async function bootstrap() {
     runHealthChecks().catch(console.error)
   }, 10_000)
 
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`Chronos API running on http://localhost:${PORT}`)
     console.log(`  Health:  http://localhost:${PORT}/api/health`)
     console.log(`  Jobs:    http://localhost:${PORT}/api/jobs`)
