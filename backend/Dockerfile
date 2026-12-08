@@ -11,6 +11,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY drizzle ./drizzle
+COPY scripts/start-with-worker.sh ./scripts/start-with-worker.sh
 ENV NODE_ENV=production
-EXPOSE 3001
-CMD ["sh", "-c", "node dist/db/migrate.js && node dist/index.js"]
+EXPOSE 8080
+CMD ["sh", "scripts/start-with-worker.sh"]

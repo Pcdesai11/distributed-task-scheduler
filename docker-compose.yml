@@ -37,6 +37,7 @@ services:
       REDIS_URL: redis://redis:6379
       API_KEY: ${API_KEY:-change-me-in-production}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    command: ["node", "dist/index.js"]
     depends_on:
       postgres:
         condition: service_healthy
